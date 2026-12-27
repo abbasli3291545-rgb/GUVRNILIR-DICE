@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GÜVƏNİLİR DICE</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        /* Başlıq */
+        h1 {
+            font-size: 2rem;
+            letter-spacing: 3px;
+            text-align: center;
+            margin-top: 10px;
+            text-transform: uppercase;
+            color: #f0f0f0;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+        }
+
+        /* Əsas konteyner - Cihaza görə dəyişir */
+        .main-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 1000px;
+            flex: 1;
+            gap: 25px;
+        }
+
+        /* 4 Zər (Düzbucaq və balaca) */
+        .dice-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .die {
+            width: 110px;
+            height: 110px;
+            border-radius: 12px;
+            background-color: #1a1a1a;
+            border: 2px solid #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            transition: background-color 0.3s ease, transform 0.2s ease, filter 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Blur aktiv olanda */
+        .die.blurred-mode {
+            background-color: #222222 !important;
+            color: #ffffff;
+            border: 2px solid #555;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+        }
+
+        /* Düymələr qrupu */
+        .controls-side {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .mobile-controls {
+            display: flex;
+            flex-direction: row;
+            gap: 15px;
+            width: 100%;
+            justify-content: center;
+        }
+
+        button {
+            padding: 14px 24px;
+            font-size: 1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.2s ease;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .toggle-btn {
+            background-color: #222;
+            color: #aaa;
+            border: 2px solid #444;
+            min-width: 160px;
+        }
+
+        .toggle-btn.active {
+            background-color: #ffffff;
+            color: #000000;
+            border-color: #ffffff;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.4);
+        }
+
+        .roll-btn {
+            background-color: #e63946;
+            color: #ffffff;
+            padding: 16px 40px;
+            font-size: 1.2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(230, 57, 70, 0.4);
+        }
+
+        .roll-btn:disabled {
+            background-color: #555;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* Əvvəlki nəticə bölməsi */
+        .previous-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .previous-label {
+            font-size: 0.8rem;
+            color: #777;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .previous-dice {
+            display: flex;
+            gap: 8px;
+            height: 28px;
+        }
+
+        .prev-box {
+            width: 28px;
+            height: 28px;
+            border-radius: 5px;
+            border: 1px solid #444;
+            background-color: #111;
+        }
+
+        /* Dikey (Telefon) görünüşü */
+        @media (orientation: portrait) {
+            .desktop-left, .desktop-right {
+                display: none;
+            }
+            .dice-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .die {
+                width: 120px;
+                height: 120px;
+            }
+        }
+
+        /* Yatay (Tablet / Kompüter) görünüşü */
+        @media (orientation: landscape) and (min-width: 600px) {
+            .mobile-controls {
+                display: none;
+            }
+            .main-wrapper {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+            }
+            .dice-container {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 15px;
+            }
+            .die {
+                width: 115px;
+                height: 115px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>GÜVƏNİLİR DICE</h1>
+
+    <div class="main-wrapper">
+        <!-- Yatay mod: Sol düymə (Slow Reveal) -->
+        <div class="controls-side desktop-left">
+            <button id="slowRevealBtnDesktop" class="toggle-btn" onclick="toggleSlowReveal()">Slow Reveal: OFF</button>
+        </div>
+
+        <!-- Mərkəz: Zərlər -->
+        <div class="dice-container" id="diceContainer">
+            <div class="die" id="die-0"></div>
+            <div class="die" id="die-1"></div>
+            <div class="die" id="die-2"></div>
+            <div class="die" id="die-3"></div>
+        </div>
+
+        <!-- Yatay mod: Sağ düymə (Blur) -->
+        <div class="controls-side desktop-right">
+            <button id="blurBtnDesktop" class="toggle-btn" onclick="toggleBlur()">Blur: OFF</button>
+        </div>
+    </div>
+
+    <!-- Dikey mod: Aşağıdakı düymələr -->
+    <div class="mobile-controls">
+        <button id="slowRevealBtnMobile" class="toggle-btn" onclick="toggleSlowReveal()">Slow Reveal: OFF</button>
+        <button id="blurBtnMobile" class="toggle-btn" onclick="toggleBlur()">Blur: OFF</button>
+    </div>
+
+    <!-- Roll Again düyməsi -->
+    <div style="margin: 20px 0;">
+        <button id="rollBtn" class="roll-btn" onclick="rollDice()">Roll Again</button>
+    </div>
+
+    <!-- Öncəki rənglər -->
+    <div class="previous-section">
+        <div class="previous-label">Öncəki Nəticə</div>
+        <div class="previous-dice" id="previousDice">
+            <div class="prev-box"></div>
+            <div class="prev-box"></div>
+            <div class="prev-box"></div>
+            <div class="prev-box"></div>
+        </div>
+    </div>
+
+    <script>
+        const colors = [
+            { name: 'RED', hex: '#e63946' },
+            { name: 'BLUE', hex: '#1d3557' },
+            { name: 'GREEN', hex: '#2a9d8f' },
+            { name: 'YELLOW', hex: '#e9c46a' },
+            { name: 'PURPLE', hex: '#7209b7' },
+            { name: 'ORANGE', hex: '#f4a261' }
+        ];
+
+        let currentResults = [null, null, null, null];
+        let previousResults = [];
+        let isBlurOn = false;
+        let isSlowRevealOn = false;
+        let isRolling = false;
+
+        // Səs effekti üçün Web Audio API (kənar fayla ehtiyac yoxdur)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playTickSound(pitch = 400) {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(pitch, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.15);
+        }
+
+        function updateUI() {
+            // Düymələrin vəziyyətini yenilə
+            const blurBtns = [document.getElementById('blurBtnMobile'), document.getElementById('blurBtnDesktop')];
+            blurBtns.forEach(btn => {
+                btn.textContent = `Blur: ${isBlurOn ? 'ON' : 'OFF'}`;
+                btn.classList.toggle('active', isBlurOn);
+            });
+
+            const slowBtns = [document.getElementById('slowRevealBtnMobile'), document.getElementById('slowRevealBtnDesktop')];
+            slowBtns.forEach(btn => {
+                btn.textContent = `Slow Reveal: ${isSlowRevealOn ? 'ON' : 'OFF'}`;
+                btn.classList.toggle('active', isSlowRevealOn);
+            });
+
+            // Zərləri yenilə
+            for (let i = 0; i < 4; i++) {
+                const dieEl = document.getElementById(`die-${i}`);
+                const res = currentResults[i];
+
+                if (!res) {
+                    dieEl.style.backgroundColor = '#1a1a1a';
+                    dieEl.textContent = '';
+                    dieEl.classList.remove('blurred-mode');
+                    continue;
+                }
+
+                if (isBlurOn) {
+                    // Blur ON: rəng gizlənir, adı yazılır
+                    dieEl.classList.add('blurred-mode');
+                    dieEl.style.backgroundColor = '#222222';
+                    dieEl.textContent = res.name;
+                } else {
+                    // Blur OFF: rəng görünür, adı yazılmır
+                    dieEl.classList.remove('blurred-mode');
+                    dieEl.style.backgroundColor = res.hex;
+                    dieEl.textContent = '';
+                }
+            }
+        }
+
+        function updatePreviousUI() {
+            const container = document.getElementById('previousDice');
+            container.innerHTML = '';
+            for (let i = 0; i < 4; i++) {
+                const box = document.createElement('div');
+                box.className = 'prev-box';
+                if (previousResults[i]) {
+                    box.style.backgroundColor = previousResults[i].hex;
+                    box.style.borderColor = '#fff';
+                }
+                container.appendChild(box);
+            }
+        }
+
+        function toggleBlur() {
+            isBlurOn = !isBlurOn;
+            updateUI();
+        }
+
+        function toggleSlowReveal() {
+            isSlowRevealOn = !isSlowRevealOn;
+            updateUI();
+        }
+
+        function getRandomColor() {
+            return colors[Math.floor(Math.random() * colors.length)];
+        }
+
+        async function rollDice() {
+            if (isRolling) return;
+            isRolling = true;
+            const rollBtn = document.getElementById('rollBtn');
+            rollBtn.disabled = true;
+
+            // Əvvəlki nəticəni yadda saxla (əgər varsa)
+            if (currentResults.some(r => r !== null)) {
+                previousResults = [...currentResults];
+                updatePreviousUI();
+            }
+
+            // Yeni nəticələri təyin et
+            const newResults = [
+                getRandomColor(),
+                getRandomColor(),
+                getRandomColor(),
+                getRandomColor()
+            ];
+
+            if (isSlowRevealOn) {
+                // Əvvəlcə hamısını təmizlə
+                currentResults = [null, null, null, null];
+                updateUI();
+
+                // Bir-bir səsli şəkildə aç
+                for (let i = 0; i < 4; i++) {
+                    await new Promise(resolve => setTimeout(resolve, 600));
+                    currentResults[i] = newResults[i];
+                    playTickSound(350 + (i * 100));
+                    updateUI();
+                }
+            } else {
+                // Hamısını dərhal göstər
+                currentResults = newResults;
+                playTickSound(500);
+                updateUI();
+            }
+
+            rollBtn.disabled = false;
+            isRolling = false;
+        }
+
+        // İlk açılışda boş qalmasın deyə 1 dəfə avtomatik başla
+        rollDice();
+    </script>
+</body>
+</html>
